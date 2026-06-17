@@ -1,0 +1,9 @@
+orchestrator:
+  name: dynamic_financial_manager
+  model: llama-3.3-70b-versatile
+  temperature: 0.1
+  max_iterations: 5
+
+allowed_subagents:
+  - data_extractor
+  - math_calculator

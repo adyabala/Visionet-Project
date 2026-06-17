@@ -1,0 +1,87 @@
+==============================================================
+NEXAFLOW TECHNOLOGIES - H1 ANNUAL BUSINESS PERFORMANCE REPORT
+==============================================================
+Date: June 2026
+Prepared by: Finance, Operations & Product Division
+
+================================================================
+SECTION 1: REVENUE BY DIVISION
+================================================================
+[All figures below are REVENUE only, not costs]
+
+SaaS Platform Division Revenue:
+- SaaS Q1 MRR (Revenue): $520,000
+- SaaS Q2 MRR (Revenue): $695,000
+- SaaS Q1 ARR (Revenue): $6,240,000
+- SaaS Q2 ARR (Revenue): $8,340,000
+
+Professional Services Division Revenue:
+- Professional Services Q1 Revenue: $180,000
+- Professional Services Q2 Revenue: $210,000
+
+Marketplace & Integrations Division Revenue:
+- Marketplace Q1 Revenue: $95,000
+- Marketplace Q2 Revenue: $148,000
+
+================================================================
+SECTION 2: CUSTOMER & SUBSCRIPTION METRICS
+================================================================
+[All figures below are subscriber/user counts, not financial]
+
+Subscriber Counts:
+- Q1 Total Active Subscribers: 8,400 users
+- Q2 Total Active Subscribers: 11,250 users
+
+Subscription Tier Breakdown (Q2 only):
+- Enterprise Tier: 320 accounts
+- Growth Tier: 2,180 accounts
+- Starter Tier: 8,750 accounts
+
+Churn & Retention:
+- Q1 Monthly Churn Rate: 2.8%
+- Q2 Monthly Churn Rate: 1.9%
+- Q1 Net Revenue Retention (NRR): 104%
+- Q2 Net Revenue Retention (NRR): 118%
+
+================================================================
+SECTION 3: OPERATING COSTS
+================================================================
+[All figures below are COSTS only, not revenue]
+
+Infrastructure & Hosting Costs:
+- Infrastructure Q1 Cost: $210,000
+- Infrastructure Q2 Cost: $265,000
+
+Sales & Marketing Spend:
+- Sales & Marketing Q1 Cost: $310,000
+- Sales & Marketing Q2 Cost: $390,000
+
+Research & Development Spend:
+- R&D Q1 Cost: $175,000
+- R&D Q2 Cost: $198,000
+
+General & Administrative Costs:
+- G&A Q1 Cost: $88,000
+- G&A Q2 Cost: $94,000
+
+================================================================
+SECTION 4: OPERATIONAL HIGHLIGHTS
+================================================================
+
+- NexaFlow launched Enterprise SSO and advanced analytics in April 2026,
+  driving a 34% increase in Enterprise Tier sign-ups during Q2.
+- Infrastructure costs rose due to multi-region cloud expansion for EU customers.
+- Churn dropped after introducing the Customer Success Manager program in March 2026.
+- Marketplace division outperformed projections by 22% due to three new
+  high-volume integration partners onboarded in Q2.
+- R&D headcount grew from 18 to 24 engineers between Q1 and Q2.
+
+================================================================
+SECTION 5: HEADCOUNT & PRODUCTIVITY
+================================================================
+[All figures below are headcount and per-employee productivity, not financials]
+
+- Q1 Total Headcount: 112 employees
+- Q2 Total Headcount: 134 employees
+- Q1 Revenue per Employee: $7,009 per month
+- Q2 Revenue per Employee: $7,858 per month
