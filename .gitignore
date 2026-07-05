@@ -1,2 +1,32 @@
 /venv/
 .env
+
+# Dependency directories
+node_modules/
+jspm_packages/
+web_modules/
+
+# Python Virtual Environment and caches
+.venv/
+env/
+.env/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Local environment variables
+.env.local
+.env.*.local
+
+# Build outputs
+dist/
+build/
+out/
+.next/
+
+# IDE and System files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
