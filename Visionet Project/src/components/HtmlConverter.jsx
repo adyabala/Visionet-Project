@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import axios from "axios";
+import api from "../services/api.js";
 
 // Default template HTML that demonstrates all features of the engine
 const DEFAULT_HTML = `<section class="slide title-slide">
@@ -250,14 +250,12 @@ export default function HtmlConverter() {
     setLoader(true);
 
     try {
-      const endpoint = `http://localhost:5000/api/convert/${format}`;
       const payload = {
         html,
         theme,
         filename: `${filename}.${format}`,
       };
-
-      const response = await axios.post(endpoint, payload, {
+      const response = await api.post(`/api/convert/${format}`, payload, {
         responseType: "blob",
       });
 

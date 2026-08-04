@@ -1,5 +1,5 @@
 import { useState } from "react";
-import axios from "axios";
+import api from "../services/api.js";
 import { SvgLineChart, SvgBarChart } from "../components/FinancialCharts.jsx";
 
 // Predefined workflow step labels
@@ -14,7 +14,7 @@ const WORKFLOW_STEPS = [
   "Export Results"
 ];
 
-export default function FinancialPrediction() {
+export default function FinancialPrediction({ onAnalysisComplete }) {
   // Input states
   const [inputMode, setInputMode] = useState("upload"); // "upload" or "company"
   const [companyName, setCompanyName] = useState("");
@@ -82,7 +82,7 @@ export default function FinancialPrediction() {
     try {
       // Simulate pipeline progression visual delays
       await new Promise(r => setTimeout(r, 600));
-      const res = await axios.post("http://localhost:5000/api/predict/upload", formData, {
+      const res = await api.post("/api/predict/upload", formData, {
         headers: { "Content-Type": "multipart/form-data" }
       });
       
@@ -113,7 +113,7 @@ export default function FinancialPrediction() {
 
     try {
       await new Promise(r => setTimeout(r, 600));
-      const res = await axios.post("http://localhost:5000/api/predict/company", {
+      const res = await api.post("/api/predict/company", {
         company_name: companyName
       });
       
@@ -151,7 +151,7 @@ export default function FinancialPrediction() {
         targets: Object.keys(selectedTargets).filter(k => selectedTargets[k])
       };
       
-      const res = await axios.post("http://localhost:5000/api/predict/analyze", payload);
+      const res = await api.post("/api/predict/analyze", payload);
       const result = res.data.data;
       
       await new Promise(r => setTimeout(r, 500));
@@ -182,6 +182,15 @@ export default function FinancialPrediction() {
       
       setAnalysisResult(result);
       showToast("Financial projections compiled!");
+      if (onAnalysisComplete) {
+        onAnalysisComplete({
+          companyName,
+          forecastPeriod,
+          historicalData: dataToUse,
+          analysisResult: result,
+          lastUpdated: new Date().toLocaleString()
+        });
+      }
       
       await new Promise(r => setTimeout(r, 400));
       setWorkflowActive(false);
@@ -205,9 +214,18 @@ export default function FinancialPrediction() {
         scenario: scen,
         targets: Object.keys(selectedTargets).filter(k => selectedTargets[k])
       };
-      const res = await axios.post("http://localhost:5000/api/predict/analyze", payload);
+      const res = await api.post("/api/predict/analyze", payload);
       setAnalysisResult(res.data.data);
       showToast(`Switched scenario to ${scen}`);
+      if (onAnalysisComplete) {
+        onAnalysisComplete({
+          companyName,
+          forecastPeriod,
+          historicalData,
+          analysisResult: res.data.data,
+          lastUpdated: new Date().toLocaleString()
+        });
+      }
     } catch (err) {
       console.error(err);
       showToast("Failed to refresh forecast calculations.", "error");
@@ -313,7 +331,7 @@ export default function FinancialPrediction() {
         }
       };
 
-      const res = await axios.post("http://localhost:5000/api/convert/pdf", payload, {
+      const res = await api.post("/api/convert/pdf", payload, {
         responseType: "blob"
       });
 
@@ -447,7 +465,7 @@ export default function FinancialPrediction() {
       `;
 
       const filename = `${companyName.replace(/\s+/g, "_")}_Forecast_Slides.pptx`;
-      const res = await axios.post("http://localhost:5000/api/convert/pptx", {
+      const res = await api.post("/api/convert/pptx", {
         html: htmlPayload,
         theme: "Business",
         filename
@@ -515,6 +533,32 @@ export default function FinancialPrediction() {
               <div className="space-y-1.5">
                 <h3 className="text-sm font-semibold text-slate-200">Analyzing Financial Data</h3>
                 <p className="text-xs text-slate-400">{statusMessage}</p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Active Analysis Header */}
+        {analysisResult && (
+          <div className="rounded-xl border border-white/10 bg-[#08101e]/85 p-5 flex flex-col sm:flex-row items-center justify-between gap-4 animate-in fade-in duration-300">
+            <div>
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-widest">Active Analysis</span>
+              <h2 className="text-xl font-bold text-white mt-1">{companyName || "Company Financials"}</h2>
+              <p className="text-xs text-slate-400 mt-1">Forecast Horizon: {forecastPeriod} ({analysisResult.forecast.labels.length} quarters)</p>
+            </div>
+            <div className="flex items-center gap-4">
+              <div className="text-right">
+                <span className="text-[10px] font-semibold text-slate-500 uppercase block">Investment Recommendation</span>
+                <span className={`inline-block rounded-full px-3.5 py-1 text-xs font-bold uppercase tracking-wider mt-1.5 border ${
+                  analysisResult.health.score >= 80 ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" :
+                  analysisResult.health.score >= 60 ? "bg-blue-500/10 text-blue-400 border-blue-500/20" :
+                  analysisResult.health.score >= 40 ? "bg-amber-500/10 text-amber-400 border-amber-500/20" :
+                  "bg-red-500/10 text-red-400 border-red-500/20"
+                }`}>
+                  {analysisResult.health.score >= 80 ? "Strong Buy" :
+                   analysisResult.health.score >= 60 ? "Buy" :
+                   analysisResult.health.score >= 40 ? "Hold" : "Sell"}
+                </span>
               </div>
             </div>
           </div>

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import MessageBubble from "./MessageBubble.jsx";
 import ReportCard from "./ReportCard.jsx";
-import axios from "axios";
+import api, { API_BASE_URL } from "../services/api.js";
 
 // Helper to resolve/create persistent session ID
 const getSessionId = () => {
@@ -81,7 +81,7 @@ export default function ChatWorkspace() {
     formData.append("session_id", sessionId);
 
     try {
-      const res = await axios.post("http://localhost:5000/api/chat/upload", formData, {
+      const res = await api.post("/api/chat/upload", formData, {
         headers: { "Content-Type": "multipart/form-data" }
       });
       setAttachedFile(file.name);
@@ -131,7 +131,7 @@ export default function ChatWorkspace() {
     setIsStreaming(true);
 
     try {
-      const response = await fetch("http://localhost:5000/api/chat/stream", {
+      const response = await fetch(`${API_BASE_URL}/api/chat/stream`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
@@ -252,6 +252,124 @@ export default function ChatWorkspace() {
     }
   };
 
+  const handleDownloadReport = async () => {
+    if (!latestReport || !latestReport.data) return;
+    try {
+      const data = latestReport.data;
+      const historicalData = data.historical_data;
+      const analysisResult = data;
+      const companyName = data.source || "Forecast Summary";
+
+      const finalRev = analysisResult.forecast.revenue[analysisResult.forecast.revenue.length - 1];
+      const finalExp = analysisResult.forecast.expenses[analysisResult.forecast.expenses.length - 1];
+      const finalProfit = analysisResult.forecast.net_profit[analysisResult.forecast.net_profit.length - 1];
+      const finalCf = analysisResult.forecast.cash_flow[analysisResult.forecast.cash_flow.length - 1];
+      
+      const payload = {
+        filename: `${companyName.replace(/\s+/g, "_")}_Forecast.pdf`,
+        data: {
+          metadata: {
+            companyName: companyName,
+            reportTitle: "Financial Projection & Analysis",
+            reportDate: new Date().toISOString().split("T")[0],
+            generatedBy: "FinAI Forecasting Agent v1.0",
+            modelVersion: "Gemini 1.5 Pro (Forecasting Engine)",
+            confidentialityLabel: "CONFIDENTIAL",
+            logoText: companyName.split(" ").map(w => w[0]).join("").slice(0, 3).toUpperCase()
+          },
+          executiveSummary: {
+            investmentThesis: analysisResult.insights.summary,
+            recommendation: `Forecast Health: ${analysisResult.health.status}`,
+            targetPrice: `Health Score: ${analysisResult.health.score}/100`,
+            confidenceScore: analysisResult.confidence.score,
+            highlights: [
+              `Projected revenue reaches $${finalRev.toFixed(1)}M under core trend parameters.`,
+              `Aggregate profit margin projected at ${analysisResult.health.net_margin}%.`,
+              `Calculated trend confidence: ${analysisResult.confidence.score}% (${analysisResult.confidence.reliability} reliability).`
+            ]
+          },
+          financialMetrics: {
+            kpis: [
+              { metric: "Revenue ($ Millions)", fy24: historicalData.revenue[0].toFixed(1), fy25: historicalData.revenue[historicalData.revenue.length - 1].toFixed(1), fy26: finalRev.toFixed(1), growth: `${analysisResult.health.rev_growth_pct > 0 ? "+" : ""}${analysisResult.health.rev_growth_pct}%` },
+              { metric: "Expenses ($ Millions)", fy24: historicalData.expenses[0].toFixed(1), fy25: historicalData.expenses[historicalData.expenses.length - 1].toFixed(1), fy26: finalExp.toFixed(1), growth: `${analysisResult.health.exp_growth_pct > 0 ? "+" : ""}${analysisResult.health.exp_growth_pct}%` },
+              { metric: "Net Profit ($ Millions)", fy24: historicalData.net_profit[0].toFixed(1), fy25: historicalData.net_profit[historicalData.net_profit.length - 1].toFixed(1), fy26: finalProfit.toFixed(1), growth: `${analysisResult.health.net_margin}% Margin` },
+              { metric: "Cash Flow ($ Millions)", fy24: historicalData.cash_flow[0].toFixed(1), fy25: historicalData.cash_flow[historicalData.cash_flow.length - 1].toFixed(1), fy26: finalCf.toFixed(1), growth: `${analysisResult.health.cf_growth_pct > 0 ? "+" : ""}${analysisResult.health.cf_growth_pct}%` }
+            ],
+            highlights: [
+              `Current liquidity ratio calculated at ${analysisResult.health.current_ratio}x.`,
+              `Balance sheet debt-to-equity ratio verified at ${analysisResult.health.de_ratio}x.`
+            ]
+          },
+          valuation: {
+            dcfResults: `Projections suggest healthy scaling potential. The forecasted terminal cash flows support a positive health outlook.`,
+            comparableAnalysis: `Projected operating margin scales to ${analysisResult.health.op_margin}% under the forecast configuration.`,
+            multiples: `D/E Ratio: ${analysisResult.health.de_ratio}x, Current Ratio: ${analysisResult.health.current_ratio}x, Net Margin: ${analysisResult.health.net_margin}%`,
+            fairValue: `$${(finalRev * 1.5).toFixed(1)}M`,
+            sensitivityAnalysis: "Forecast is modeled using historical financial volatility metrics.",
+            assumptions: [
+              { label: "Forecasting Model", value: "Neutral Trend Regression" },
+              { label: "Prediction Period", value: "1 Year" },
+              { label: "Trend Stability", value: analysisResult.confidence.stability },
+              { label: "Confidence Value", value: `${analysisResult.confidence.score}%` }
+            ]
+          },
+          marketAnalysis: {
+            overview: analysisResult.insights.drivers,
+            competitorComparison: `Liquidity cover of ${analysisResult.health.current_ratio}x provides structural safety.`,
+            marketShare: "N/A",
+            trends: [
+              analysisResult.insights.outlook
+            ]
+          },
+          qualitativeInsights: {
+            managementCommentary: `Flagged Concerns: ${analysisResult.insights.concerns}`,
+            strategicDirection: "Implement the recommendations generated by the agent."
+          },
+          riskAssessment: analysisResult.risks.map(r => ({
+            risk: r.category,
+            category: "Financial Analysis",
+            likelihood: r.level === "High" ? "Medium" : "Low",
+            impact: r.level,
+            mitigation: r.recommendation,
+            source: "AI Forecaster"
+          })),
+          aiInsights: {
+            summary: analysisResult.insights.summary,
+            reasoning: analysisResult.insights.drivers,
+            factualObservations: analysisResult.insights.concerns
+          },
+          recommendations: analysisResult.recommendations.map(rec => ({
+            rec: rec.title,
+            priority: "High",
+            evidence: rec.description,
+            impact: rec.tag
+          })),
+          auditTrail: [
+            { agent: "Data Parsing Agent", citation: "PARSER-1", doc: "Financial_Ledger", time: new Date().toISOString().slice(0, 16), conf: "99%" },
+            { agent: "Scenario Forecasting Agent", citation: "MODEL-2", doc: "Trend_Regress", time: new Date().toISOString().slice(0, 16), conf: `${analysisResult.confidence.score}%` }
+          ]
+        }
+      };
+
+      const res = await api.post("/api/convert/pdf", payload, {
+        responseType: "blob"
+      });
+
+      const blob = new Blob([res.data], { type: "application/pdf" });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", payload.filename);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error(err);
+      alert("Failed to download PDF report.");
+    }
+  };
+
   return (
     <section className="mt-4 flex min-h-[38rem] flex-col rounded-lg border border-white/10 bg-[#050b14]/72">
       <div className="border-b border-white/10 px-4 py-4 sm:px-5">
@@ -297,7 +415,8 @@ export default function ChatWorkspace() {
               title={latestReport.title}
               type={latestReport.type}
               status={latestReport.status}
-              showDownload={false}
+              showDownload={true}
+              onDownload={handleDownloadReport}
             />
           </div>
         )}

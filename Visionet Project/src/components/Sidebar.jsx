@@ -1,14 +1,9 @@
 const navItems = [
   "Dashboard",
+  "Chat Workspace",
   "Financial Prediction",
-  "HTML Converter",
-  "Workflow Execution",
-  "AI Agents",
   "Financial Reports",
-  "Approvals",
-  "Monitoring",
-  "Knowledge Base",
-  "Logs & Audit",
+  "HTML Converter",
   "Settings",
 ];
 

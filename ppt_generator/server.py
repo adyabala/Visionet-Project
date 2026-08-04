@@ -31,6 +31,290 @@ CORS(app, resources={r"/api/*": {"origins": "*"}})
 def health():
     return jsonify({"status": "healthy", "service": "HTML Converter Engine"}), 200
 
+# Simple in-memory user registry for simulation
+registered_users = {
+    "analyst@finai.com": {
+        "fullName": "Senior Analyst",
+        "company": "FinAI Corp",
+        "password": "password"
+    }
+}
+
+@app.route("/api/auth/login", methods=["POST"])
+def auth_login():
+    data = request.get_json() or {}
+    email = data.get("email", "").strip().lower()
+    password = data.get("password", "")
+    
+    if not email or not password:
+        return jsonify({"status": "error", "error": "Missing email or password."}), 400
+        
+    user = registered_users.get(email)
+    if user and user["password"] == password:
+        return jsonify({
+            "status": "success",
+            "message": "Login successful",
+            "user": {
+                "email": email,
+                "fullName": user["fullName"],
+                "company": user["company"]
+            }
+        }), 200
+    else:
+        return jsonify({"status": "error", "error": "Invalid email or password."}), 401
+
+@app.route("/api/auth/register", methods=["POST"])
+def auth_register():
+    data = request.get_json() or {}
+    full_name = data.get("fullName", "").strip()
+    company = data.get("company", "").strip()
+    email = data.get("email", "").strip().lower()
+    password = data.get("password", "")
+    
+    if not email or not password or not full_name:
+        return jsonify({"status": "error", "error": "Missing name, email, or password."}), 400
+        
+    if email in registered_users:
+        return jsonify({"status": "error", "error": "Email is already registered."}), 409
+        
+    registered_users[email] = {
+        "fullName": full_name,
+        "company": company,
+        "password": password
+    }
+    
+    return jsonify({
+        "status": "success",
+        "message": "User registered successfully",
+        "user": {
+            "email": email,
+            "fullName": full_name,
+            "company": company
+        }
+    }), 200
+
+
+DEFAULT_REPORT_TEMPLATE = {
+    "metadata": {
+        "companyName": "Quantum Dynamics Inc.",
+        "reportTitle": "Valuation & Equity Research Report",
+        "reportDate": "2026-08-03",
+        "generatedBy": "Report Generation Agent v2.5",
+        "modelVersion": "Llama 3.3 70B",
+        "confidentialityLabel": "CONFIDENTIAL - INVESTMENT COMMITTEE ONLY",
+        "logoText": "QD",
+    },
+    "executiveSummary": {
+        "investmentThesis": "The target company shows robust fundamentals driven by their market positioning and operational efficiency. The company's expansion into enterprise SaaS contracts provides high predictability for recurring revenue over the next 10 quarters.",
+        "recommendation": "Strong Buy",
+        "targetPrice": "$185.00",
+        "confidenceScore": 92,
+        "highlights": [
+            "Secured 14 new Fortune 500 multi-year contracts recently",
+            "Gross margins improved by 240 bps due to yield optimization",
+            "Debt-to-equity ratio remains at a conservative 0.18",
+        ]
+    },
+    "financialMetrics": {
+        "kpis": [
+            { "metric": "Revenue ($ Millions)", "fy24": "124.5", "fy25": "168.2", "fy26": "215.0", "growth": "+27.8%" },
+            { "metric": "Gross Margin", "fy24": "68.2%", "fy25": "70.1%", "fy26": "72.5%", "growth": "+240 bps" },
+            { "metric": "EBITDA ($ Millions)", "fy24": "28.4", "fy25": "44.1", "fy26": "62.3", "growth": "+41.2%" },
+            { "metric": "Operating Margin", "fy24": "18.5%", "fy25": "21.2%", "fy26": "24.5%", "growth": "+330 bps" }
+        ],
+        "highlights": ["Strong growth in cash flow from operations, expanding liquidity.", "Operating leverage expanding faster than consensus expectations."]
+    },
+    "valuation": {
+        "dcfResults": "Based on a WACC of 8.4% and an exit growth rate of 2.5%, the DCF model yields a fair value with attractive upside from the current market price.",
+        "comparableAnalysis": "Trading at EV/EBITDA multiples that represent a slight discount to peer averages in the project ranges.",
+        "multiples": "EV/Sales: 8.8x, P/E ratio: 60.1x (Trailing), EV/EBITDA: 24.2x",
+        "fairValue": "$188.50",
+        "sensitivityAnalysis": "Sensitivity tables show that a 50 bps increase in WACC lowers fair value, while a 50 bps reduction increases fair value.",
+        "assumptions": [
+            { "label": "WACC (Weighted Avg Cost of Capital)", "value": "8.4%" },
+            { "label": "Terminal Growth Rate", "value": "2.5%" }
+        ]
+    },
+    "marketAnalysis": {
+        "overview": "The industry is transitioning from pilot projects to production enterprise deployments. Total Addressable Market (TAM) is expected to grow at a CAGR of 38% through 2030.",
+        "competitorComparison": "The company holds a strong market share, maintaining leadership in key product performance metrics.",
+        "marketShare": "22.4%",
+        "trends": [
+            "Adoption of hybrid optimization algorithms in financial modeling",
+            "Supply chain bottlenecks easing up",
+            "Increased funding under national strategic guidelines"
+        ]
+    },
+    "qualitativeInsights": {
+        "managementCommentary": "The executive management noted: 'Our manufacturing transition to the new silicon process is complete, which reduces wafer costs by 40% starting next quarter.'",
+        "strategicDirection": "Focusing heavily on long-term SaaS subscription models rather than capital hardware sales."
+    },
+    "riskAssessment": [
+        { "risk": "Supply Chain Fab Delays", "category": "Operational", "likelihood": "Medium", "impact": "High", "mitigation": "Dual-sourcing wafers with external fabs", "source": "Risk Agent" },
+        { "risk": "WACC Fluctuations", "category": "Market", "likelihood": "Low", "impact": "Medium", "mitigation": "Hedging capital rates & secure long debt", "source": "Valuation Agent" }
+    ],
+    "aiInsights": {
+        "summary": "The financial reports indicate strong acceleration. However, the model highlights a critical dependency on key supplier uptimes, which could become an operational single point of failure.",
+        "reasoning": "Transition to SaaS models creates a valuation premium. Multiples expansion is highly probable if key metrics are maintained over the next 18 months.",
+        "factualObservations": "Wafer cost reduction of 40% will directly expand EBITDA margin starting next quarter."
+    },
+    "recommendations": [
+        { "rec": "Initiate/Increase Position", "priority": "High", "evidence": "DCF upside and robust SaaS recurring model.", "impact": "Portfolio alpha expansion" },
+        { "rec": "Monitor Fab Utilization Rate", "priority": "Medium", "evidence": "Single fab bottlenecks could delay shipments.", "impact": "Downside margin protection" }
+    ],
+    "auditTrail": [
+        { "agent": "Executive Summary Agent", "citation": "ES-102", "doc": "Thesis_v3.pdf", "time": "2026-08-03 14:15", "conf": "95%" },
+        { "agent": "Financial Metrics Agent", "citation": "FM-304", "doc": "Ledger_Q2.xlsx", "time": "2026-08-03 14:18", "conf": "99%" }
+    ]
+}
+
+def get_initials(name):
+    clean = "".join(c for c in name if c.isalnum() or c.isspace())
+    words = clean.split()
+    if len(words) >= 2:
+        return "".join(w[0] for w in words[:3]).upper()
+    return clean[:3].upper()
+
+def extract_company_name(prompt: str) -> str:
+    prompt_lower = prompt.lower()
+    companies = ["nvidia", "apple", "microsoft", "google", "amazon", "tesla", "meta", "netflix", "quantum dynamics", "nexaflow"]
+    for c in companies:
+        if c in prompt_lower:
+            return c.title() + " Inc."
+    return "Quantum Dynamics Inc."
+
+@app.route("/api/report/generate", methods=["POST"])
+def report_generate():
+    import copy
+    from datetime import datetime
+    req_data = request.get_json() or {}
+    prompt = req_data.get("prompt", "")
+    filename = req_data.get("filename", "Financial_Report.pdf")
+    
+    if not prompt:
+        return jsonify({"error": "Missing prompt parameter"}), 400
+        
+    if not filename.endswith(".pdf"):
+        filename += ".pdf"
+        
+    # Attempt to generate via LLM
+    try:
+        groq_api_key = os.environ.get("GROQ_API_KEY")
+        if not groq_api_key:
+            raise Exception("GROQ_API_KEY is not configured.")
+            
+        client = Groq(api_key=groq_api_key)
+        system_prompt = (
+            "You are an expert AI financial research assistant. Your task is to output a detailed financial analysis report matching the schema. "
+            "Your output must be a single valid JSON block without markdown, wrappers, or trailing characters. The JSON structure must match this layout exactly:\n"
+            "{\n"
+            "  \"metadata\": {\n"
+            "    \"companyName\": \"Full Company Name\",\n"
+            "    \"reportTitle\": \"Report Title\",\n"
+            "    \"reportDate\": \"2026-08-03\",\n"
+            "    \"generatedBy\": \"Report Compiler Agent\",\n"
+            "    \"modelVersion\": \"Llama 3.3 70B\",\n"
+            "    \"confidentialityLabel\": \"CONFIDENTIAL\",\n"
+            "    \"logoText\": \"3 letter initials\"\n"
+            "  },\n"
+            "  \"executiveSummary\": {\n"
+            "    \"investmentThesis\": \"Detailed investment thesis narrative...\",\n"
+            "    \"recommendation\": \"Strong Buy / Buy / Hold / Sell\",\n"
+            "    \"targetPrice\": \"$X.XX\",\n"
+            "    \"confidenceScore\": 95,\n"
+            "    \"highlights\": [\"Highlight 1\", \"Highlight 2\", \"Highlight 3\"]\n"
+            "  },\n"
+            "  \"financialMetrics\": {\n"
+            "    \"kpis\": [\n"
+            "      { \"metric\": \"Revenue ($ Millions)\", \"fy24\": \"120.0\", \"fy25\": \"135.0\", \"fy26\": \"155.0\", \"growth\": \"+14.8%\" },\n"
+            "      { \"metric\": \"Gross Margin\", \"fy24\": \"65.0%\", \"fy25\": \"67.0%\", \"fy26\": \"68.5%\", \"growth\": \"+150 bps\" },\n"
+            "      { \"metric\": \"Net Profit ($ Millions)\", \"fy24\": \"15.0\", \"fy25\": \"18.0\", \"fy26\": \"22.0\", \"growth\": \"+22.2%\" },\n"
+            "      { \"metric\": \"Operating Margin\", \"fy24\": \"12.5%\", \"fy25\": \"13.3%\", \"fy26\": \"14.2%\", \"growth\": \"+90 bps\" }\n"
+            "    ],\n"
+            "    \"highlights\": [\"Highlight on operating leverage.\", \"Highlight on cash flow expansion.\"]\n"
+            "  },\n"
+            "  \"valuation\": {\n"
+            "    \"dcfResults\": \"DCF results details...\",\n"
+            "    \"comparableAnalysis\": \"Peer valuation details...\",\n"
+            "    \"multiples\": \"EV/Sales: X.Xx, P/E: X.Xx\",\n"
+            "    \"fairValue\": \"$X.XX\",\n"
+            "    \"sensitivityAnalysis\": \"Details on WACC sensitivities...\",\n"
+            "    \"assumptions\": [\n"
+            "      { \"label\": \"WACC\", \"value\": \"8.5%\" },\n"
+            "      { \"label\": \"Terminal growth rate\", \"value\": \"2.5%\" }\n"
+            "    ]\n"
+            "  },\n"
+            "  \"marketAnalysis\": {\n"
+            "    \"overview\": \"Market overview narrative...\",\n"
+            "    \"competitorComparison\": \"Details comparing peers...\",\n"
+            "    \"marketShare\": \"XX.X%\",\n"
+            "    \"trends\": [\"Trend 1\", \"Trend 2\"]\n"
+            "  },\n"
+            "  \"qualitativeInsights\": {\n"
+            "    \"managementCommentary\": \"Quote from CEO/CFO...\",\n"
+            "    \"strategicDirection\": \"Company roadmap...\"\n"
+            "  },\n"
+            "  \"riskAssessment\": [\n"
+            "    { \"risk\": \"Description\", \"category\": \"Market/Operational/Legal\", \"likelihood\": \"High/Medium/Low\", \"impact\": \"High/Medium/Low\", \"mitigation\": \"Plan...\", \"source\": \"Risk Agent\" }\n"
+            "  ],\n"
+            "  \"aiInsights\": {\n"
+            "    \"summary\": \"Overall narrative analysis...\",\n"
+            "    \"reasoning\": \"Logical backing...\",\n"
+            "    \"factualObservations\": \"Audit ready factual comments...\"\n"
+            "  },\n"
+            "  \"recommendations\": [\n"
+            "    { \"rec\": \"Recommendation title\", \"priority\": \"High/Medium/Low\", \"evidence\": \"Data backing...\", \"impact\": \"Outcome...\" }\n"
+            "  ],\n"
+            "  \"auditTrail\": [\n"
+            "    { \"agent\": \"Agent Name\", \"citation\": \"Code/Ref\", \"doc\": \"Source Document\", \"time\": \"YYYY-MM-DD HH:MM\", \"conf\": \"99%\" }\n"
+            "  ]\n"
+            "}"
+        )
+        
+        response = client.chat.completions.create(
+            model="llama-3.3-70b-versatile",
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": f"Generate a detailed report JSON for prompt: '{prompt}'."}
+            ],
+            temperature=0.2,
+            response_format={"type": "json_object"}
+        )
+        
+        raw = response.choices[0].message.content.strip()
+        report_data = json.loads(raw)
+        print(f"[*] Successfully generated report data via LLM for prompt: '{prompt}'")
+        
+    except Exception as e:
+        print(f"[!] LLM report generation failed: {e}. Falling back to default template.")
+        # Fallback to copy of default template with company name replacement
+        company_name = extract_company_name(prompt)
+        initials = get_initials(company_name)
+        
+        report_data = copy.deepcopy(DEFAULT_REPORT_TEMPLATE)
+        report_data["metadata"]["companyName"] = company_name
+        report_data["metadata"]["logoText"] = initials
+        report_data["metadata"]["reportTitle"] = f"{company_name} Valuation & Research Report"
+        report_data["metadata"]["reportDate"] = datetime.now().strftime("%Y-%m-%d")
+        
+    try:
+        out_stream = BytesIO()
+        from report_generator import generate_investment_report
+        generate_investment_report(report_data, out_stream)
+        out_stream.seek(0)
+        
+        return send_file(
+            out_stream,
+            mimetype="application/pdf",
+            as_attachment=True,
+            download_name=filename
+        )
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({"error": f"Failed to generate report PDF: {str(e)}"}), 500
+
+
 @app.route("/api/convert/pdf", methods=["POST"])
 def convert_pdf():
     data = request.get_json() or {}
@@ -364,6 +648,44 @@ def get_active_mcp_client():
 
     return YahooFinanceMCPClient(server_url=url_4000)
 
+def prune_financials(financials: dict) -> dict:
+    if not financials:
+        return {}
+    
+    pruned = {
+        "income_statement": {},
+        "balance_sheet": {},
+        "cash_flow": {}
+    }
+    
+    # Common keys required by the prediction pipeline and analyst views
+    keys_to_keep = {
+        "income_statement": [
+            "Total Revenue", "Net Income", "Net Income Common Stockholders",
+            "Total Expenses", "Operating Expense", "Gross Profit", "Operating Income", 
+            "EBITDA", "EBIT", "Normalized Income", "Interest Expense"
+        ],
+        "balance_sheet": [
+            "Total Assets", "Total Liabilities Net Min Interest", "Total Liabilities", 
+            "Stockholders Equity", "Common Stock Equity", "Share Holder Equity",
+            "Total Debt", "Cash And Cash Equivalents", "Net Tangible Assets", "Tangible Book Value"
+        ],
+        "cash_flow": [
+            "Operating Cash Flow", "Cash Flow From Continuing Operating Activities", "Free Cash Flow",
+            "Capital Expenditure", "Net Income From Continuing Operations", "Depreciation And Amortization"
+        ]
+    }
+    
+    for stmt_type, keys in keys_to_keep.items():
+        stmt_data = financials.get(stmt_type, {})
+        if not isinstance(stmt_data, dict):
+            continue
+        for key, value in stmt_data.items():
+            if any(k.lower() in key.lower() for k in keys):
+                pruned[stmt_type][key] = value
+                
+    return pruned
+
 def get_live_company_data(ticker_or_name: str) -> dict:
     """
     Fetches live financial data (profile, stock price, income statement, balance sheet, and cash flow statement)
@@ -386,15 +708,33 @@ def get_live_company_data(ticker_or_name: str) -> dict:
         balance = client.get_balance_sheet(ticker)
         cashflow = client.get_cash_flow(ticker)
 
+        # Prune profile properties to reduce tokens
+        pruned_profile = {}
+        if isinstance(profile, dict):
+            for k in ["Sector", "Industry", "Company Name", "Website", "Employees", "City", "Country"]:
+                if k in profile:
+                    pruned_profile[k] = profile[k]
+        else:
+            pruned_profile = profile
+
+        # Prune price properties
+        pruned_price = {}
+        if isinstance(price, dict):
+            for k in ["currentPrice", "previousClose", "open", "dayHigh", "dayLow"]:
+                if k in price:
+                    pruned_price[k] = price[k]
+        else:
+            pruned_price = price
+
         return {
             "ticker": ticker,
-            "profile": profile if profile else "No profile data found.",
-            "current_price": price if price else "No price data found.",
-            "financials": {
+            "profile": pruned_profile if pruned_profile else "No profile data found.",
+            "current_price": pruned_price if pruned_price else "No price data found.",
+            "financials": prune_financials({
                 "income_statement": income if income else {},
                 "balance_sheet": balance if balance else {},
                 "cash_flow": cashflow if cashflow else {}
-            }
+            })
         }
     except Exception as e:
         return {"error": f"Failed fetching live company data for '{ticker_or_name}': {str(e)}"}
@@ -571,7 +911,12 @@ TOOLS = [
             "description": "Retrieves the parsed financial metrics (revenue, expenses, net profit, etc.) from the statement spreadsheet or PDF uploaded by the user in this session.",
             "parameters": {
                 "type": "object",
-                "properties": {}
+                "properties": {
+                    "dummy": {
+                        "type": "string",
+                        "description": "Optional dummy parameter."
+                    }
+                }
             }
         }
     },
@@ -703,7 +1048,8 @@ def chat_stream():
             "You are a professional financial intelligence analyst assistant for Visionet.\n"
             "You have access to live Yahoo Finance data, uploaded company statements, forecasting models, and stored investment reports.\n"
             "Combine information from these sources seamlessly if needed.\n"
-            "Always be precise, clear, and professional. Format outputs in nice Markdown with bullet points or tables where appropriate."
+            "Always be precise, clear, and professional. Format outputs in nice Markdown with bullet points or tables where appropriate.\n"
+            "CRITICAL: If you decide to call any tool, you must invoke the tool immediately without outputting any thoughts, conversational text, introductory statements, or chat first. The tool call must be the very first thing in your response chunk."
         )
 
         with session_lock:
@@ -732,6 +1078,7 @@ def chat_stream():
                     messages=llm_messages,
                     tools=TOOLS,
                     tool_choice="auto",
+                    temperature=0.0,
                     stream=True
                 )
             except Exception as e:

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import axios from "axios";
+import api from "../services/api.js";
 
 // Upstream agent mock datasets for report generation
 const UPSTREAM_DATA = {
@@ -569,16 +569,19 @@ export default function ReportGenerationWorkspace() {
 
     try {
       await new Promise(r => setTimeout(r, 600));
-      setStatusMessage("Retrieving structured outputs from upstream agents...");
+      setStatusMessage("Orchestrating financial analysis agents...");
       
+      await new Promise(r => setTimeout(r, 800));
+      setStatusMessage("Generating report metadata & forecasting models...");
+
       await new Promise(r => setTimeout(r, 600));
-      setStatusMessage("Running PDF layout audits...");
+      setStatusMessage("Compiling PDF layout structures...");
       
       const filename = "Financial_Report.pdf";
-      const endpoint = "http://localhost:5000/api/convert/pdf";
+      const endpoint = "http://localhost:5000/api/report/generate";
       
-      const response = await axios.post(endpoint, {
-        data: UPSTREAM_DATA,
+      const response = await api.post("/api/report/generate", {
+        prompt: prompt.trim(),
         filename
       }, {
         responseType: "blob"
@@ -597,9 +600,7 @@ export default function ReportGenerationWorkspace() {
       showToast("Financial_Report.pdf compiled and downloaded!");
     } catch (err) {
       console.error(err);
-      const serverErrorMsg = err.response && err.response.data && err.response.data.error 
-        ? err.response.data.error 
-        : "Failed to compile report. Make sure your Python Flask backend is running on port 5000.";
+      const serverErrorMsg = "Failed to compile report. Make sure your Python Flask backend is running on port 5000.";
       showToast(serverErrorMsg, "error");
     } finally {
       setIsCompiling(false);

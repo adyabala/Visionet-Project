@@ -1,4 +1,4 @@
-export default function ReportCard({ title, type, status, compact = false, showDownload = false }) {
+export default function ReportCard({ title, type, status, compact = false, showDownload = false, onDownload }) {
   return (
     <section className={`${compact ? "border-t border-white/10 pt-4" : ""}`}>
       {compact && <h2 className="mb-3 text-sm font-semibold text-white">Recent Output</h2>}
@@ -14,7 +14,10 @@ export default function ReportCard({ title, type, status, compact = false, showD
         </div>
 
         {showDownload && (
-          <button className="mt-4 rounded-md border border-blue-300/25 bg-blue-400/10 px-3 py-2 text-sm font-medium text-blue-100 transition hover:border-blue-300/50 hover:bg-blue-400/15">
+          <button 
+            onClick={onDownload}
+            className="mt-4 rounded-md border border-blue-300/25 bg-blue-400/10 px-3 py-2 text-sm font-medium text-blue-100 transition hover:border-blue-300/50 hover:bg-blue-400/15"
+          >
             Download report
           </button>
         )}

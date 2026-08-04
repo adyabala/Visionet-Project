@@ -1,14 +1,34 @@
 import { useState } from "react";
 import AuthInput from "../components/AuthInput.jsx";
 import AuthLayout from "../layouts/AuthLayout.jsx";
+import api from "../services/api.js";
 
 export default function Login({ onLogin, onCreateAccount }) {
   const [email, setEmail] = useState("analyst@finai.com");
   const [password, setPassword] = useState("password");
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    onLogin();
+    setError("");
+    setIsLoading(true);
+    try {
+      const res = await api.post("/api/auth/login", {
+        email,
+        password
+      });
+      if (res.data.status === "success") {
+        onLogin();
+      } else {
+        setError(res.data.message || "Invalid email or password");
+      }
+    } catch (err) {
+      console.error(err);
+      setError(err.response?.data?.error || "Connection error. Ensure backend is running.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -17,6 +37,11 @@ export default function Login({ onLogin, onCreateAccount }) {
       title="Sign in to FinAI"
       subtitle="Access your AI workflow workspace, active agents, generated reports, and audit-ready outputs."
     >
+      {error && (
+        <div className="mb-4 rounded-md bg-red-500/10 border border-red-500/20 p-3 text-xs text-red-400">
+          {error}
+        </div>
+      )}
       <form onSubmit={handleSubmit} className="space-y-4">
         <AuthInput
           label="Work email"
@@ -47,8 +72,11 @@ export default function Login({ onLogin, onCreateAccount }) {
           </button>
         </div>
 
-        <button className="h-11 w-full rounded-md bg-blue-500 text-sm font-semibold text-white transition hover:bg-blue-400">
-          Sign in
+        <button 
+          disabled={isLoading}
+          className="h-11 w-full rounded-md bg-blue-500 text-sm font-semibold text-white transition hover:bg-blue-400 disabled:opacity-50 disabled:cursor-wait"
+        >
+          {isLoading ? "Signing in..." : "Sign in"}
         </button>
       </form>
 
