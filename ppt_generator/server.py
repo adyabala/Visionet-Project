@@ -2,6 +2,7 @@ import os
 import re
 import json
 import threading
+import sqlite3
 from dotenv import load_dotenv
 
 # Load environment variables relative to the server script's directory
@@ -31,14 +32,75 @@ CORS(app, resources={r"/api/*": {"origins": "*"}})
 def health():
     return jsonify({"status": "healthy", "service": "HTML Converter Engine"}), 200
 
-# Simple in-memory user registry for simulation
-registered_users = {
-    "analyst@finai.com": {
-        "fullName": "Senior Analyst",
-        "company": "FinAI Corp",
-        "password": "password"
-    }
-}
+DB_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "visionet.db")
+
+def init_server_db():
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS users (
+            email TEXT PRIMARY KEY,
+            fullName TEXT,
+            company TEXT,
+            password TEXT
+        )
+    """)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS sessions (
+            session_id TEXT PRIMARY KEY,
+            messages_json TEXT,
+            uploaded_files_json TEXT
+        )
+    """)
+    cursor.execute("SELECT COUNT(*) FROM users WHERE email = 'analyst@finai.com'")
+    if cursor.fetchone()[0] == 0:
+        cursor.execute("""
+            INSERT INTO users (email, fullName, company, password)
+            VALUES (?, ?, ?, ?)
+        """, ("analyst@finai.com", "Senior Analyst", "FinAI Corp", "password"))
+        conn.commit()
+    conn.close()
+
+init_server_db()
+
+def load_session_db(session_id: str) -> dict:
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute("SELECT messages_json, uploaded_files_json FROM sessions WHERE session_id = ?", (session_id,))
+    row = cursor.fetchone()
+    conn.close()
+    if row:
+        try:
+            messages = json.loads(row[0]) if row[0] else []
+        except Exception:
+            messages = []
+        try:
+            uploaded_files = json.loads(row[1]) if row[1] else {}
+        except Exception:
+            uploaded_files = {}
+        return {"messages": messages, "uploaded_files": uploaded_files}
+    return {"messages": [], "uploaded_files": {}}
+
+def save_session_db(session_id: str, session: dict):
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    messages_json = json.dumps(session.get("messages", []))
+    uploaded_files_json = json.dumps(session.get("uploaded_files", {}))
+    
+    cursor.execute("SELECT 1 FROM sessions WHERE session_id = ?", (session_id,))
+    if cursor.fetchone():
+        cursor.execute("""
+            UPDATE sessions 
+            SET messages_json = ?, uploaded_files_json = ? 
+            WHERE session_id = ?
+        """, (messages_json, uploaded_files_json, session_id))
+    else:
+        cursor.execute("""
+            INSERT INTO sessions (session_id, messages_json, uploaded_files_json) 
+            VALUES (?, ?, ?)
+        """, (session_id, messages_json, uploaded_files_json))
+    conn.commit()
+    conn.close()
 
 @app.route("/api/auth/login", methods=["POST"])
 def auth_login():
@@ -49,15 +111,20 @@ def auth_login():
     if not email or not password:
         return jsonify({"status": "error", "error": "Missing email or password."}), 400
         
-    user = registered_users.get(email)
-    if user and user["password"] == password:
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute("SELECT fullName, company, password FROM users WHERE email = ?", (email,))
+    row = cursor.fetchone()
+    conn.close()
+    
+    if row and row[2] == password:
         return jsonify({
             "status": "success",
             "message": "Login successful",
             "user": {
                 "email": email,
-                "fullName": user["fullName"],
-                "company": user["company"]
+                "fullName": row[0],
+                "company": row[1]
             }
         }), 200
     else:
@@ -74,15 +141,24 @@ def auth_register():
     if not email or not password or not full_name:
         return jsonify({"status": "error", "error": "Missing name, email, or password."}), 400
         
-    if email in registered_users:
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute("SELECT email FROM users WHERE email = ?", (email,))
+    if cursor.fetchone():
+        conn.close()
         return jsonify({"status": "error", "error": "Email is already registered."}), 409
         
-    registered_users[email] = {
-        "fullName": full_name,
-        "company": company,
-        "password": password
-    }
-    
+    try:
+        cursor.execute("""
+            INSERT INTO users (email, fullName, company, password)
+            VALUES (?, ?, ?, ?)
+        """, (email, full_name, company, password))
+        conn.commit()
+    except Exception as e:
+        conn.close()
+        return jsonify({"status": "error", "error": f"Database error: {str(e)}"}), 500
+        
+    conn.close()
     return jsonify({
         "status": "success",
         "message": "User registered successfully",
@@ -711,7 +787,7 @@ def get_live_company_data(ticker_or_name: str) -> dict:
         # Prune profile properties to reduce tokens
         pruned_profile = {}
         if isinstance(profile, dict):
-            for k in ["Sector", "Industry", "Company Name", "Website", "Employees", "City", "Country"]:
+            for k in ["Sector", "Industry", "Company Name", "Website", "Employees", "City", "Country", "name", "symbol"]:
                 if k in profile:
                     pruned_profile[k] = profile[k]
         else:
@@ -1016,8 +1092,9 @@ def chat_upload():
 
         with session_lock:
             if session_id not in sessions:
-                sessions[session_id] = {"messages": [], "uploaded_files": {}}
+                sessions[session_id] = load_session_db(session_id)
             sessions[session_id]["uploaded_files"][file.filename] = data
+            save_session_db(session_id, sessions[session_id])
 
         return jsonify({
             "status": "success",
@@ -1040,7 +1117,7 @@ def chat_stream():
 
     with session_lock:
         if session_id not in sessions:
-            sessions[session_id] = {"messages": [], "uploaded_files": {}}
+            sessions[session_id] = load_session_db(session_id)
         session = sessions[session_id]
 
     def event_generator():
@@ -1185,6 +1262,7 @@ def chat_stream():
                 history = trim_history(history, max_messages=15)
                 with session_lock:
                     sessions[session_id]["messages"] = history
+                    save_session_db(session_id, sessions[session_id])
                 break
 
         yield "data: {\"event\": \"done\"}\n\n"

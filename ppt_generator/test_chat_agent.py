@@ -24,6 +24,15 @@ class TestChatAgent(unittest.TestCase):
         self.session_id = "test-session-123"
         # Reset sessions cache
         sessions.clear()
+        # Reset SQLite tables for test isolation
+        import sqlite3
+        from server import DB_PATH
+        conn = sqlite3.connect(DB_PATH)
+        c = conn.cursor()
+        c.execute("DELETE FROM sessions")
+        c.execute("DELETE FROM users WHERE email != 'analyst@finai.com'")
+        conn.commit()
+        conn.close()
         # Ensure dummy GROQ_API_KEY is present for mock stream tests
         os.environ["GROQ_API_KEY"] = "mock-groq-key"
 

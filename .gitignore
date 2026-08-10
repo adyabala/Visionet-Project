@@ -30,3 +30,5 @@ out/
 .idea/
 .DS_Store
 Thumbs.db
+*.db
+/scratch/

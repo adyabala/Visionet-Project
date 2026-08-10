@@ -1,3 +1,5 @@
+import ReactMarkdown from "react-markdown";
+
 export default function MessageBubble({ message }) {
   const isUser = message.sender === "user";
 
@@ -10,7 +12,13 @@ export default function MessageBubble({ message }) {
             : "rounded-bl-md border border-white/10 bg-white/[0.045] text-slate-200"
         }`}
       >
-        <p>{message.text}</p>
+        {isUser ? (
+          <p className="whitespace-pre-wrap">{message.text}</p>
+        ) : (
+          <div className="markdown-content">
+            <ReactMarkdown>{message.text}</ReactMarkdown>
+          </div>
+        )}
 
         {message.attachment && (
           <div className="mt-3 rounded-md border border-white/15 bg-black/10 px-3 py-2 text-xs text-blue-100">
